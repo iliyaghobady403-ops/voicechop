@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VoiceChop — Free Offline Voice Memo & Podcast Clip Editor: Trim Silence, Cut Pauses (PWA)</title>
+<meta name="description" content="VoiceChop is a free, open-source, offline audio editor for your phone browser. Record or open a voice memo, auto-trim silence, shorten long pauses (jump-cut), remove hiss, normalize loudness, fade, trim with your thumb and export WAV — 100% on-device, no upload, no app store.">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VoiceChop">
+<meta property="og:title" content="VoiceChop — podcast-clean voice notes in one tap, offline">
+<meta property="og:description" content="Auto-trim silence, cut long pauses, de-hiss, normalize, fade & export. Runs 100% in your phone browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://iliyaghobady403-ops.github.io/voicechop/">
+<meta property="og:image" content="https://iliyaghobady403-ops.github.io/voicechop/docs/screenshots/mobile-hero.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="qyyur (https://t.me/qyyur)">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="icon.svg" alt="">
+  <h1>VoiceChop</h1>
+  <span class="pill live">● Offline</span>
+  <span class="sp"></span>
+  <label class="btn sm primary" for="file">Open audio</label>
+  <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.aac,.flac" hidden>
+</header>
+<main>
+  <div class="card wavecard">
+    <div class="row small"><b id="clipName" class="grow"></b><span class="dim mono" id="dur"></span></div>
+    <div class="wave" id="wave"><canvas id="wcv"></canvas><div class="h" id="hA"><i></i></div><div class="h" id="hB"><i></i></div><div class="ph" id="ph"></div></div>
+    <div class="row small mono times"><span id="tA"></span><span class="grow" style="text-align:center" id="tSel"></span><span id="tB"></span></div>
+    <div class="transport">
+      <button class="round" id="undo" title="Undo">↶</button>
+      <button class="round big" id="play" aria-label="Play">▶</button>
+      <button class="round rec" id="rec" aria-label="Record">●</button>
+    </div>
+    <div class="legend small dim"><span><i class="lg sel"></i>selection</span><span><i class="lg pause"></i>long pauses (will be cut)</span></div>
+  </div>
+
+  <section class="panel on" id="p-clean">
+    <button class="btn primary block magic" id="magic">✨ Make it podcast-ready</button>
+    <p class="small dim center">Trim silence → shorten pauses → de-hiss → normalize → soft fades. One tap, all on-device.</p>
+    <div class="grid2">
+      <button class="tool" id="tTrim"><b>Trim silence</b><span>start & end</span></button>
+      <button class="tool" id="tPauses"><b>Cut pauses</b><span id="pauseInfo">jump-cut long gaps</span></button>
+      <button class="tool" id="tGate"><b>Remove hiss</b><span>noise gate</span></button>
+      <button class="tool" id="tNorm"><b>Normalize</b><span>peak −1 dB</span></button>
+    </div>
+    <div class="card">
+      <label class="f">Cut pauses longer than <span id="minPLbl"></span></label><input type="range" id="minPause" min="250" max="2000" step="50" value="450">
+      <label class="f">Keep this much silence <span id="keepLbl"></span></label><input type="range" id="keep" min="80" max="600" step="20" value="220">
+    </div>
+    <div class="card stats" id="stats"></div>
+  </section>
+
+  <section class="panel" id="p-edit">
+    <div class="grid2">
+      <button class="tool" id="eCrop"><b>Keep selection</b><span>crop to handles</span></button>
+      <button class="tool" id="eDel"><b>Delete selection</b><span>remove a mistake</span></button>
+      <button class="tool" id="eAll"><b>Select all</b><span>reset handles</span></button>
+      <button class="tool" id="eReset"><b>Original</b><span>revert all edits</span></button>
+    </div>
+    <div class="card">
+      <label class="f">Volume boost <span id="gainLbl"></span></label><input type="range" id="gain" min="-12" max="18" step="1" value="0">
+      <button class="btn sm" id="applyGain">Apply volume</button>
+      <label class="f">Fade in <span id="fiLbl"></span></label><input type="range" id="fadeIn" min="0" max="2000" step="50" value="0">
+      <label class="f">Fade out <span id="foLbl"></span></label><input type="range" id="fadeOut" min="0" max="3000" step="50" value="0">
+      <button class="btn sm" id="applyFade">Apply fades</button>
+      <label class="f">Speed (tape style) <span id="spdLbl"></span></label><input type="range" id="speed" min="0.5" max="2" step="0.05" value="1">
+      <button class="btn sm" id="applySpeed">Apply speed</button>
+    </div>
+  </section>
+
+  <section class="panel" id="p-export">
+    <div class="card">
+      <h2>Export</h2>
+      <div class="seg" id="fmtSeg"><button data-f="16" class="on">WAV 16-bit</button><button data-f="32">WAV 32-bit float</button></div>
+      <label class="row small" style="margin-top:12px;gap:8px"><input type="checkbox" id="selOnly"> Export selection only</label>
+      <div class="kv" style="margin-top:8px"><span class="muted">Length</span><b id="exLen"></b></div>
+      <div class="kv"><span class="muted">File size</span><b id="exSize"></b></div>
+      <div class="kv"><span class="muted">Format</span><b id="exFmt"></b></div>
+      <div class="row" style="margin-top:12px"><button class="btn primary grow" id="share">Share</button><button class="btn grow" id="save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> Save WAV</button></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-about">
+    <div class="card">
+      <h3>VoiceChop</h3>
+      <p class="muted small">Clean up voice notes, interview answers, lecture snippets and podcast clips in seconds. Audio is decoded and processed by your browser's Web Audio engine and VoiceChop's own DSP code — <b>it never leaves your phone</b>.</p>
+      <div class="kv"><span class="muted">Opens</span><b>WAV, MP3, M4A/AAC, OGG/Opus, WebM, FLAC*</b></div>
+      <div class="kv"><span class="muted">Exports</span><b>WAV 16-bit PCM / 32-bit float</b></div>
+      <div class="kv"><span class="muted">Network</span><b>None after first load</b></div>
+      <p class="small dim">* whatever your browser can decode.</p>
+    </div>
+    <div class="card"><h2>Add to Home Screen</h2><ol class="steps small"><li><b>iPhone (Safari):</b> Share ↑ → <i>Add to Home Screen</i></li><li><b>Android (Chrome):</b> ⋮ → <i>Install app</i></li></ol></div>
+  </section>
+  <p class="credit">100% on-device · Created by <a href="https://t.me/qyyur" target="_blank" rel="noopener">@qyyur</a> · <a href="https://github.com/iliyaghobady403-ops/voicechop" target="_blank" rel="noopener">GitHub</a></p>
+</main>
+<nav class="tabs" id="tabs">
+  <button class="on" data-tab="clean"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Clean</button>
+  <button data-tab="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.5L20 18M8.5 16.5L20 6"/></svg>Edit</button>
+  <button data-tab="export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export</button>
+  <button data-tab="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>About</button>
+</nav>
+<div class="toast" id="toast"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
