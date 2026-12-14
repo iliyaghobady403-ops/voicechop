@@ -145,7 +145,7 @@ $("#magic").onclick = () => {
   let s = D.trimSilence(st.s, st.sr);
   const r = D.shortenPauses(s, st.sr, pauseOpts());
   s = D.noiseGate(r.samples, st.sr); s = D.normalize(s, -1); s = D.fade(s, st.sr, 30, 120);
-  commit(s, "✨ Podcast-ready: " + fmtT(before) + " → " + fmtT(s.length / st.sr));
+  commit(s, "Podcast-ready: " + fmtT(before) + " → " + fmtT(s.length / st.sr));
 };
 for (const id of ["minPause", "keep"]) $("#" + id).addEventListener("input", () => { labels(); render(); });
 
